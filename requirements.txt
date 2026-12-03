@@ -1,0 +1,7 @@
+# Detect-fresh-AI: прямые зависимости проекта (Python 3.12)
+torch==2.14.1
+torchvision==0.29.1
+albumentations==2.0.8
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+pillow==12.3.0

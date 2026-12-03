@@ -1,0 +1,10 @@
+venv/
+Resources/code/__pycache__/
+Shpora.txt
+Resources/results/
+Resources/models/
+Resources/img/
+Resources/raw_img/
+Thumbnail.jpg
+
+
