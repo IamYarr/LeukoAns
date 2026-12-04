@@ -1,6 +1,7 @@
-# Detect-fresh-AI: прямые зависимости проекта (Python 3.12)
-torch==2.14.1
-torchvision==0.29.1
+# LeukoAns: прямые зависимости проекта (Python 3.12)
+# torch ставится отдельно под ваше железо (см. README, раздел «Развёртывание»):
+#   NVIDIA GPU:  pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+#   только CPU:  pip install torch==2.14.1 torchvision==0.29.1
 albumentations==2.0.8
 numpy==2.5.3
 opencv-python-headless==5.0.0.93

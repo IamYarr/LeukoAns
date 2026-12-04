@@ -12,9 +12,9 @@ from dataset import val_transform, CLASSES
 
 # 1. Настройка путей
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-MODEL_PATH = BASE_DIR / "Resources" / "models" / "mobilenetv3_freshness.pth"
+MODEL_PATH = BASE_DIR / "Resources" / "models" / "mobilenetv3_blood_cells.pth"
 TEST_DIR = BASE_DIR / "Resources" / "img" / "test"
-RESULTS_DIR = BASE_DIR / "Resources" / "results"
+RESULTS_DIR = BASE_DIR / "results"
 IMAGES_DIR = RESULTS_DIR / "images"
 
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
@@ -23,16 +23,17 @@ RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Настройки цветов для отрисовки в OpenCV (формат BGR)
 COLORS = {
-    "FRESH": (0, 255, 0),        # Зеленый
-    "MINOR_DEFECT": (0, 255, 255), # Желтый
-    "SPOILED": (0, 0, 255)       # Красный
+    "basophil": (203, 117, 0),      # синий
+    "eosinophil": (0, 140, 255),    # оранжевый
+    "erythroblast": (0, 0, 222),    # красный
+    "ig": (156, 0, 201),            # фиолетовый
+    "lymphocyte": (222, 191, 0),    # голубой
+    "monocyte": (0, 121, 168),      # охристый
+    "neutrophil": (0, 153, 68),     # зелёный
+    "platelet": (160, 160, 160),    # серый
 }
 
-# Порог уверенности для ручного контроля (calibrated по threshold_sweep.py на val)
-DEFAULT_THRESHOLD = 0.65
-
-def run_inference(threshold: float = DEFAULT_THRESHOLD):
-    print(f"Порог ручного контроля: {threshold}")
+def run_inference():
     # Проверка наличия обученной модели
     if not MODEL_PATH.exists():
         print(f"Ошибка: Веса модели не найдены по пути {MODEL_PATH}")
@@ -82,20 +83,16 @@ def run_inference(threshold: float = DEFAULT_THRESHOLD):
                 
                 pred_class = CLASSES[predicted_idx.item()]
                 conf_value = round(confidence.item(), 4)
-                needs_review = conf_value < threshold
 
                 # Сохраняем в массив для JSON
                 results_data.append({
                     "file_name": img_path.name,
                     "true_class": class_name,
                     "predicted_class": pred_class,
-                    "confidence": conf_value,
-                    "needs_review": needs_review
+                    "confidence": conf_value
                 })
 
-                show_class = f"{pred_class} [MANUAL_REVIEW]" if needs_review else pred_class
-
-                text = f"{show_class}: {conf_value:.2f}"
+                text = f"{pred_class}: {conf_value:.2f}"
                 font = cv2.FONT_HERSHEY_SIMPLEX
                 font_scale = 0.8
                 thickness = 2
@@ -138,8 +135,5 @@ def run_inference(threshold: float = DEFAULT_THRESHOLD):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Инференс на тестовой выборке")
-    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
-                        help="Порог уверенности для needs_review (по умолчанию 0.65, "
-                             "калибровка: threshold_sweep.py)")
-    args = parser.parse_args()
-    run_inference(threshold=args.threshold)
+    parser.parse_args()
+    run_inference()

@@ -4,11 +4,12 @@ import numpy as np
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-RESULTS_DIR = BASE_DIR / "Resources" / "results"
+RESULTS_DIR = BASE_DIR / "results"
 RESULTS_JSON = RESULTS_DIR / "inference_results.json"
 METRICS_DIR = RESULTS_DIR / "metrics"
 
-CLASSES = ["FRESH", "MINOR_DEFECT", "SPOILED"]
+CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",
+           "lymphocyte", "monocyte", "neutrophil", "platelet"]
 
 
 def compute_confusion_matrix(records):
@@ -46,23 +47,23 @@ def compute_class_metrics(matrix):
 def draw_confusion_matrix(matrix, save_path):
     """Отрисовка матрицы ошибок в PNG (подписи только ASCII: cv2 не умеет кириллицу)."""
     n = len(CLASSES)
-    cell, left_margin, top_margin = 170, 220, 130
+    cell, left_margin, top_margin = 90, 130, 110
     width, height = left_margin + cell * n + 30, top_margin + cell * n + 40
     img = np.full((height, width, 3), 255, dtype=np.uint8)
 
     font = cv2.FONT_HERSHEY_SIMPLEX
-    cv2.putText(img, "Confusion matrix", (20, 40), font, 1.0, (0, 0, 0), 2)
-    cv2.putText(img, "Predicted ->", (left_margin + 60, 70), font, 0.6, (90, 90, 90), 1)
-    cv2.putText(img, "Actual v", (30, top_margin + 60), font, 0.6, (90, 90, 90), 1)
+    cv2.putText(img, "Confusion matrix", (20, 40), font, 0.9, (0, 0, 0), 2)
+    cv2.putText(img, "Predicted ->", (left_margin + 80, 70), font, 0.5, (90, 90, 90), 1)
+    cv2.putText(img, "Actual v", (30, top_margin + 60), font, 0.5, (90, 90, 90), 1)
 
-    short = ["FRESH", "MINOR_DEF.", "SPOILED"]
+    short = ["baso", "eosi", "eryth", "ig", "lymph", "mono", "neut", "pltl"]
     for j, name in enumerate(short):
         x = left_margin + j * cell
-        cv2.putText(img, name, (x + 20, top_margin - 15), font, 0.55, (0, 0, 0), 1)
+        cv2.putText(img, name, (x + 12, top_margin - 15), font, 0.45, (0, 0, 0), 1)
         cv2.line(img, (x, top_margin), (x, top_margin + cell * n), (200, 200, 200), 1)
     for i, name in enumerate(CLASSES):
         y = top_margin + i * cell
-        cv2.putText(img, name, (15, y + cell // 2 + 5), font, 0.55, (0, 0, 0), 1)
+        cv2.putText(img, name, (8, y + cell // 2 + 5), font, 0.42, (0, 0, 0), 1)
         cv2.line(img, (left_margin, y), (left_margin + cell * n, y), (200, 200, 200), 1)
 
     for i in range(n):
@@ -75,9 +76,9 @@ def draw_confusion_matrix(matrix, save_path):
                 shade = int(210 - 140 * count / row_total)
                 cv2.rectangle(img, (x, y), (x + cell, y + cell), (shade, 255, shade), cv2.FILLED)
             text = str(count)
-            (tw, th), _ = cv2.getTextSize(text, font, 0.9, 2)
+            (tw, th), _ = cv2.getTextSize(text, font, 0.7, 1)
             cv2.putText(img, text, (x + (cell - tw) // 2, y + (cell + th) // 2),
-                        font, 0.9, (0, 0, 0), 2)
+                        font, 0.7, (0, 0, 0), 1)
 
     cv2.imwrite(str(save_path), img)
 
@@ -116,17 +117,17 @@ def run_evaluation():
     lines = [
         f"Samples: {total}   Accuracy: {accuracy:.4f}   macro-F1: {macro_f1:.4f}",
         "",
-        f"{'class':<14}{'precision':>10}{'recall':>10}{'f1':>10}{'support':>9}",
+        f"{'class':<13}{'precision':>10}{'recall':>10}{'f1':>10}{'support':>9}",
     ]
     for class_name in CLASSES:
         m = per_class[class_name]
-        lines.append(f"{class_name:<14}{m['precision']:>10.4f}{m['recall']:>10.4f}"
+        lines.append(f"{class_name:<13}{m['precision']:>10.4f}{m['recall']:>10.4f}"
                      f"{m['f1']:>10.4f}{m['support']:>9}")
     lines += ["", "Confusion matrix (rows = actual, columns = predicted):"]
-    header = " ".join(f"{c:>13}" for c in CLASSES)
-    lines.append(" " * 15 + header)
+    header = " ".join(f"{c:>12}" for c in CLASSES)
+    lines.append(" " * 14 + header)
     for class_name, row in zip(CLASSES, matrix):
-        lines.append(f"{class_name:<15}" + " ".join(f"{v:>13}" for v in row))
+        lines.append(f"{class_name:<14}" + " ".join(f"{v:>12}" for v in row))
     (METRICS_DIR / "metrics.txt").write_text("\n".join(lines), encoding="utf-8")
 
     print("\n".join(lines))
