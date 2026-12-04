@@ -1,10 +1,8 @@
 venv/
 Resources/code/__pycache__/
 Shpora.txt
-Resources/results/
+results/
 Resources/models/
 Resources/img/
 Resources/raw_img/
 Thumbnail.jpg
-
-

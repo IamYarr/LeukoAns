@@ -1,95 +1,103 @@
-# 🍅 Контроль свежести овощей и фруктов (Computer Vision)
+# 🩸 LeukoAns — распознавание клеток крови (Computer Vision)
 
-Прототип локальной системы машинного зрения, которая классифицирует свежесть овощей и фруктов по фотографии. Возвращает предсказанный класс и уровень уверенности (confidence); при уверенности ниже порога товар получает флаг `needs_review` для ручного контроля.
+Prototype of a local machine vision system that classifies white blood cells (and platelets) from microscope photos. It returns the predicted class and confidence.
 
-Проект выполнен в рамках задания «Свежесть овощей и фруктов». По умолчанию используется MobileNetV3-Small, но можно подключить другую модель.
+По умолчанию используется MobileNetV3-Small, при необходимости можно подключить другую модель. Английская версия: `README.md`.
 
-## 📦 Классификация
-1. 🍏 `FRESH` — без дефектов, годен к продаже.
-2. 🍋 `MINOR_DEFECT` — лёгкие признаки порчи (мелкие пятна, мягкость); годен к уценке.
-3. 🥔 `SPOILED` — явная порча (плесень, гниль); не годен к продаже.
+## 📦 Классификация (8 классов)
+1. `basophil` — базофил
+2. `eosinophil` — эозинофил
+3. `erythroblast` — эритробласт
+4. `ig` — незрелые гранулоциты (промиелоциты, миелоциты, метамиелоциты)
+5. `lymphocyte` — лимфоцит
+6. `monocyte` — моноцит
+7. `neutrophil` — нейтрофил
+8. `platelet` — тромбоцит
 
 ## ⚙️ Архитектура проекта
 
-*   **`prepare_data.py`** — делит датасет 70/15/15 на `train`/`val`/`test` (стратифицированно по классам). Копирует фото из `raw_img` под UUID-именами, состав выборок и seed пишет в `Resources/split.json`. Балансировки классов при обучении нет.
+*   **`prepare_data.py`** — разбивает датасет 70/15/15 на `train`/`val`/`test` (стратифицированно по классам). Копирует фото из `raw_img` под UUID-именами и фиксирует сплит и seed в `Resources/split.json`. Балансировка классов при обучении не выполняется.
 *   **`dataset.py`** — загрузка данных и аугментации через Albumentations.
-*   **`model.py`** — загружает предобученные веса (transfer learning) и адаптирует классификатор под 3 класса.
-*   **`train.py`** — обучает 30 эпох и перезаписывает веса, если эпоха лучшая.
-*   **`inference.py`** — предсказывает классы тестовых фото, отрисовывает их и пишет `inference_results.json`. При confidence ниже порога (по умолчанию 0.65, задаётся `--threshold`) в записи ставится `needs_review: true`, а на изображении выводится метка `[MANUAL_REVIEW]`.
-*   **`evaluate.py`** — считает по `inference_results.json` accuracy, macro-F1, precision/recall/F1 по классам и матрицу ошибок; результаты пишутся в `results/metrics/`.
-*   **`threshold_sweep.py`** — калибрует порог ручного контроля на валидации: для каждого порога показывает, сколько фото уходит человеку и сколько ошибок проходит автоматически. Результат — `results/threshold_sweep.json`.
-*   **`gui.py`** — экспериментальный GUI, сгенерированный ИИ-агентом: запуск скриптов и анализ фото; для стабильной работы необязателен.
+*   **`model.py`** — загружает предобученные веса (transfer learning) и адаптирует классификатор под 8 классов.
+*   **`train.py`** — обучает 30 эпох и перезаписывает веса, если эпоха оказалась лучшей.
+*   **`inference.py`** — предсказывает классы для тестовых фото, отрисовывает их и записывает `inference_results.json`.
+*   **`evaluate.py`** — считает по `inference_results.json` accuracy, macro-F1, precision/recall/F1 по каждому классу и матрицу ошибок в `results/metrics/`.
 
-## 🚀 Развертывание и работа с данными
+## 🚀 Развёртывание и работа с данными
 
-Требуется Python 3.12. Зависимости перечислены в `requirements.txt`; рекомендуется изолированное окружение:
+Требуется Python 3.12. Зависимости — в `requirements.txt`; рекомендуется изолированное окружение:
 
 ```bash
 python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
 ```
 
-### 0. Датасет и веса
-Датасет авторский: 98 фотографий (FRESH 33, MINOR_DEFECT 31, SPOILED 34). Он лежит в репозитории вместе с обученными весами в архиве `Resources/trial-data/dataset_and_weights.zip`. Распакуйте архив в `Resources/`, внутри:
-- `raw_img/<класс>/` — исходные фотографии;
-- `models/mobilenetv3_freshness.pth` — обученные веса.
+### ⚡ PyTorch: CPU или GPU
 
-Можно использовать свой датасет того же формата (три папки по классам в `raw_img`).
+`requirements.txt` **не** ставит torch — выберите сборку под ваше железо:
 
-### 1. Подготовка датасета
+```bash
+# NVIDIA GPU (как у авторов, RTX 4060 / cu128):
+venv\Scripts\pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+
+# только CPU (медленно — обучение на полном датасете займёт часы):
+venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
+```
+
+> **Примечание.** Если у вас другая видеокарта (другая CUDA-совместимость) или нет NVIDIA вообще — не берите вслепую CUDA-сборку авторов: либо поставьте сборку torch под своё железо (см. [матрицу установки PyTorch](https://pytorch.org/get-started/locally/)), либо обучите свои веса с нуля на любой сборке и используйте полученный `mobilenetv3_blood_cells.pth` — сама модель от железа не зависит. Проверка: `python -c "import torch; print(torch.cuda.is_available())"`.
+
+### 0. Архив датасета и весов
+Всё для быстрого старта (датасет + обученные веса) упаковано в `Resources/trial-data/dataset_and_weights.zip`. Распакуйте архив в `Resources/`; внутри:
+- `raw_img/<класс>/` — исходные фото;
+- `models/mobilenetv3_blood_cells.pth` — обученные веса.
+
+[Датасет PBC](https://data.mendeley.com/datasets/snkd93bnjr/1) (Acevedo и соавт., 2020, лицензия CC BY 4.0): 17 092 микроскопических изображения нормальных клеток периферической крови, полученных на анализаторе CellaVision DM96 в Hospital Clinic de Barcelona, размечены врачами-патологами. Статья по датасету: [Acevedo et al., Comput. Methods Programs Biomed. 2020](https://doi.org/10.1016/j.cmpb.2019.105020).
+
+Скачайте архив и положите восемь папок с классами в `Resources/raw_img/`:
+
+```
+Resources/raw_img/basophil/       (1218 изображений)
+Resources/raw_img/eosinophil/     (3117)
+Resources/raw_img/erythroblast/   (1551)
+Resources/raw_img/ig/             (2895)
+Resources/raw_img/lymphocyte/     (1214)
+Resources/raw_img/monocyte/       (1420)
+Resources/raw_img/neutrophil/     (3330)
+Resources/raw_img/platelet/       (2348)
+```
+
+### 1. Подготовка данных
 ```bash
 python Resources/code/prepare_data.py --seed 7
 ```
-Копирует фото из `raw_img` в `Resources/img/` (train/val/test), оригиналы остаются на месте. Одинаковый seed даёт одинаковый сплит, он сохраняется в `Resources/split.json`.
+Копирует фото из `raw_img` в `Resources/img/` (train/val/test); оригиналы остаются на месте. Один и тот же seed даёт одинаковый сплит — он сохраняется в `Resources/split.json`.
 
 ### 2. Обучение
 ```bash
 python Resources/code/train.py --seed 7
 ```
-Веса лучшей эпохи сохраняются в `Resources/models/mobilenetv3_freshness.pth`.
+Веса лучшей эпохи сохраняются в `Resources/models/mobilenetv3_blood_cells.pth`.
 
 ### 3. Инференс и метрики
 ```bash
-python Resources/code/inference.py   # JSON + размеченные фото
+python Resources/code/inference.py   # JSON + размеченные изображения
 python Resources/code/evaluate.py    # метрики и матрица ошибок
 ```
 
-### 4. GUI (экспериментальный)
-```bash
-python Resources/code/gui.py
-```
-
 ## 📊 Результаты работы
-Сохраняются в `Resources/results/`:
-- `images/` — фотографии с предсказанным классом и confidence;
-- `inference_results.json` — структурированный результат для интеграции с внешними системами: `predicted_class` содержит чистый класс, решение о ручном контроле передаётся отдельным булевым полем `needs_review`;
+Сохраняются в `results/` (в корне проекта, вне git):
+- `images/` — изображения с предсказанным классом и confidence;
+- `inference_results.json` — структурированный результат для интеграции с внешними системами;
 - `metrics/` — `metrics.json`, `metrics.txt`, `confusion_matrix.png`.
 
 ```json
 {
-    "file_name": "p_r002.png",
-    "true_class": "MINOR_DEFECT",
-    "predicted_class": "MINOR_DEFECT",
-    "confidence": 0.5497,
-    "needs_review": true
+    "file_name": "BA_100.jpg",
+    "true_class": "basophil",
+    "predicted_class": "basophil",
+    "confidence": 0.9987
 }
 ```
 
-## 📈 Метрики на тестовой выборке
-Тест — 18 фото (по 6 на класс), сплит seed=7. Модель обучена на этом же сплите (составу выборок соответствует `Resources/split.json`).
-
-| класс | precision | recall | f1 | support |
-|---|---|---|---|---|
-| FRESH | 1.00 | 0.83 | 0.91 | 6 |
-| MINOR_DEFECT | 0.63 | 0.83 | 0.71 | 6 |
-| SPOILED | 0.60 | 0.50 | 0.55 | 6 |
-
-Accuracy 0.722, macro-F1 0.723. Основные ошибки — на границе MINOR_DEFECT ↔ SPOILED (3 фото SPOILED ушли в MINOR_DEFECT): граница между лёгкой и явной порчей размыта и на 98 фото остаётся сложной зоной.
-
-## 🎚 Обоснование порога ручного контроля
-Порог калибровался скриптом `threshold_sweep.py` на валидационной выборке (13 фото).
-
-| порог | на контроль | доля | точность авто | SPOILED мимо контроля |
-|---|---|---|---|---|
-| 0.50 | 1 | 0.08 | 0.83 | 2 |
-| 0.55–0.90 | 2–8 | 0.15–0.61 | 0.80–0.91 | 1 |
+## 📄 Лицензии
+Код — MIT (`LICENSE`). Датасет — [CC BY 4.0](https://data.mendeley.com/datasets/snkd93bnjr/1), авторы Acevedo, Merino, Alférez, Molina, Boldú, Rodellar.
