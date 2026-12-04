@@ -15,7 +15,7 @@ from dataset import get_dataloaders, CLASSES
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_SAVE_DIR = BASE_DIR / "Resources" / "models"
 MODEL_SAVE_DIR.mkdir(parents=True, exist_ok=True) 
-MODEL_SAVE_PATH = MODEL_SAVE_DIR / "mobilenetv3_freshness.pth"
+MODEL_SAVE_PATH = MODEL_SAVE_DIR / "mobilenetv3_blood_cells.pth"
 TRAINING_META_PATH = BASE_DIR / "Resources" / "training_meta.json"
 
 EPOCHS = 30 
@@ -119,7 +119,7 @@ def train_model(seed: int):
     print(f"Параметры обучения сохранены: {TRAINING_META_PATH}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Обучение классификатора свежести")
+    parser = argparse.ArgumentParser(description="Обучение классификатора клеток крови")
     parser.add_argument("--seed", type=int, default=7,
                         help="Зерно генератора случайности (воспроизводимость)")
     args = parser.parse_args()

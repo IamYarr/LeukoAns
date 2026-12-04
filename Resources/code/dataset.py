@@ -9,7 +9,8 @@ from albumentations.pytorch import ToTensorV2
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 IMG_DIR = BASE_DIR / "Resources" / "img"
 
-CLASSES = ["FRESH", "MINOR_DEFECT", "SPOILED"]
+CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",
+           "lymphocyte", "monocyte", "neutrophil", "platelet"]
 
 train_transform = A.Compose([
     A.Rotate(limit=30, p=0.5),
