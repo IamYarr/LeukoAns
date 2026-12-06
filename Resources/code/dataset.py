@@ -1,3 +1,6 @@
+from importlib.resources import path
+import os
+
 import cv2
 import torch
 from pathlib import Path
@@ -6,8 +9,22 @@ import albumentations as A
 from albumentations.pytorch import ToTensorV2
 
 
+VALID_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+
+def _is_valid_image_file(name: str) -> bool:
+    if name.startswith("."):
+        return False
+    return True
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 IMG_DIR = BASE_DIR / "Resources" / "img"
+
+
+
+
+#базофилы, эозинофилы, эритробласт, зернистые лейкоциты
+#лимфоцит, моноциты, нейтрофилы, плазматические клетки
+
 
 CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",
            "lymphocyte", "monocyte", "neutrophil", "platelet"]
@@ -40,7 +57,7 @@ class FreshnessDataset(Dataset):
                 continue
                 
             for img_path in class_dir.iterdir():
-                if img_path.is_file():
+                if img_path.is_file() and _is_valid_image_file(img_path.name):
                     self.image_paths.append(img_path)
                     self.labels.append(label_idx)
 
@@ -51,6 +68,15 @@ class FreshnessDataset(Dataset):
         img_path = str(self.image_paths[idx])
         
         image = cv2.imread(img_path)
+        
+        if image is None:
+            try:
+                import numpy as np
+                buf = np.fromfile(path, dtype=np.uint8)
+                image = cv2.imdecode(buf, cv2.IMREAD_COLOR)
+            except Exception:
+                image = None
+        
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         
         label = self.labels[idx]

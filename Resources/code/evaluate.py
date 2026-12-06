@@ -2,14 +2,12 @@ import json
 import cv2
 import numpy as np
 from pathlib import Path
+from dataset import CLASSES
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 RESULTS_DIR = BASE_DIR / "results"
 RESULTS_JSON = RESULTS_DIR / "inference_results.json"
 METRICS_DIR = RESULTS_DIR / "metrics"
-
-CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",
-           "lymphocyte", "monocyte", "neutrophil", "platelet"]
 
 
 def compute_confusion_matrix(records):

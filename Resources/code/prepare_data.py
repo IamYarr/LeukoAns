@@ -4,14 +4,15 @@ import uuid
 import json
 import argparse
 from pathlib import Path
+from dataset import CLASSES
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 RAW_DATA_DIR = BASE_DIR / "Resources" / "raw_img"
 TARGET_DATA_DIR = BASE_DIR / "Resources" / "img"
 SPLIT_FILE = BASE_DIR / "Resources" / "split.json"
 
-CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",
-           "lymphocyte", "monocyte", "neutrophil", "platelet"]
+
 SPLIT_RATIO = {"train": 0.7, "val": 0.15, "test": 0.15}
 
 IMG_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}

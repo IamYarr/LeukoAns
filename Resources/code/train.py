@@ -48,7 +48,8 @@ def train_model(seed: int):
 
     print("Начинаем обучение...")
     for epoch in range(EPOCHS):
-        # --- ФАЗА ОБУЧЕНИЯ ---
+
+
         model.train() 
         running_loss = 0.0
         correct_train = 0
@@ -73,7 +74,7 @@ def train_model(seed: int):
         epoch_train_loss = running_loss / len(train_dataset)
         epoch_train_acc = correct_train.double() / len(train_dataset)
 
-        # --- ФАЗА ВАЛИДАЦИИ ---
+        #Фаза валидации
         model.eval() 
         val_loss = 0.0
         correct_val = 0
@@ -101,7 +102,6 @@ def train_model(seed: int):
             best_val_acc = epoch_val_acc
             best_val_loss = epoch_val_loss
             torch.save(model.state_dict(), MODEL_SAVE_PATH)
-            print(f" -> Сохранена новая лучшая модель!")
 
     print(f"Обучение завершено. Итоговая модель лежит в {MODEL_SAVE_PATH}")
 
