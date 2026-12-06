@@ -1,10 +1,10 @@
-# 🩸 LeukoAns — распознавание клеток крови (Computer Vision)
+# LeukoAns — распознавание клеток крови (Computer Vision)
 
 Prototype of a local machine vision system that classifies white blood cells (and platelets) from microscope photos. It returns the predicted class and confidence.
 
 По умолчанию используется MobileNetV3-Small, при необходимости можно подключить другую модель. Английская версия: `README.md`.
 
-## 📦 Классификация (8 классов)
+## Классификация (8 классов)
 1. `basophil` — базофил
 2. `eosinophil` — эозинофил
 3. `erythroblast` — эритробласт
@@ -14,7 +14,7 @@ Prototype of a local machine vision system that classifies white blood cells (an
 7. `neutrophil` — нейтрофил
 8. `platelet` — тромбоцит
 
-## ⚙️ Архитектура проекта
+## Архитектура проекта
 
 *   **`prepare_data.py`** — разбивает датасет 70/15/15 на `train`/`val`/`test` (стратифицированно по классам). Копирует фото из `raw_img` под UUID-именами и фиксирует сплит и seed в `Resources/split.json`. Балансировка классов при обучении не выполняется.
 *   **`dataset.py`** — загрузка данных и аугментации через Albumentations.
@@ -23,16 +23,17 @@ Prototype of a local machine vision system that classifies white blood cells (an
 *   **`inference.py`** — предсказывает классы для тестовых фото, отрисовывает их и записывает `inference_results.json`.
 *   **`evaluate.py`** — считает по `inference_results.json` accuracy, macro-F1, precision/recall/F1 по каждому классу и матрицу ошибок в `results/metrics/`.
 
-## 🚀 Развёртывание и работа с данными
+## Развёртывание и работа с данными
 
 Требуется Python 3.12. Зависимости — в `requirements.txt`; рекомендуется изолированное окружение:
 
 ```bash
 python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
+venv/bin/pip install -r requirements.txt  #Linux
 ```
 
-### ⚡ PyTorch: CPU или GPU
+### PyTorch: CPU или GPU
 
 `requirements.txt` **не** ставит torch — выберите сборку под ваше железо:
 
@@ -40,7 +41,7 @@ venv\Scripts\pip install -r requirements.txt   # Windows
 # NVIDIA GPU (как у авторов, RTX 4060 / cu128):
 venv\Scripts\pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
 
-# только CPU (медленно — обучение на полном датасете займёт часы):
+# только CPU (медленно):
 venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 ```
 
@@ -56,14 +57,14 @@ venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 Скачайте архив и положите восемь папок с классами в `Resources/raw_img/`:
 
 ```
-Resources/raw_img/basophil/       (1218 изображений)
-Resources/raw_img/eosinophil/     (3117)
-Resources/raw_img/erythroblast/   (1551)
-Resources/raw_img/ig/             (2895)
-Resources/raw_img/lymphocyte/     (1214)
-Resources/raw_img/monocyte/       (1420)
-Resources/raw_img/neutrophil/     (3330)
-Resources/raw_img/platelet/       (2348)
+Resources/raw_img/basophil/    (1218 изображений)
+Resources/raw_img/eosinophil/  (3117)
+Resources/raw_img/erythroblast/(1551)
+Resources/raw_img/ig/          (2895)
+Resources/raw_img/lymphocyte/  (1214)
+Resources/raw_img/monocyte/    (1420)
+Resources/raw_img/neutrophil/  (3330)
+Resources/raw_img/platelet/    (2348)
 ```
 
 ### 1. Подготовка данных
@@ -84,7 +85,7 @@ python Resources/code/inference.py   # JSON + размеченные изобр�
 python Resources/code/evaluate.py    # метрики и матрица ошибок
 ```
 
-## 📊 Результаты работы
+## Результаты работы
 Сохраняются в `results/` (в корне проекта, вне git):
 - `images/` — изображения с предсказанным классом и confidence;
 - `inference_results.json` — структурированный результат для интеграции с внешними системами;
@@ -99,5 +100,5 @@ python Resources/code/evaluate.py    # метрики и матрица ошиб
 }
 ```
 
-## 📄 Лицензии
+## Лицензии
 Код — MIT (`LICENSE`). Датасет — [CC BY 4.0](https://data.mendeley.com/datasets/snkd93bnjr/1), авторы Acevedo, Merino, Alférez, Molina, Boldú, Rodellar.

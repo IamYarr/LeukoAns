@@ -20,10 +20,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 IMG_DIR = BASE_DIR / "Resources" / "img"
 
 
+# `basophil`: базофил
+# `eosinophil`: эозинофил
+# `erythroblast`: эритробласт
+# `ig`: незрелые гранулоциты 
+# `lymphocyte`: лимфоцит
+# `monocyte`: моноцит
+# `neutrophil`: нейтрофил
+# `platelet`: тромбоцит
 
-
-#базофилы, эозинофилы, эритробласт, зернистые лейкоциты
-#лимфоцит, моноциты, нейтрофилы, плазматические клетки
 
 
 CLASSES = ["basophil", "eosinophil", "erythroblast", "ig",

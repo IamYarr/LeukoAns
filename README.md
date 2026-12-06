@@ -1,10 +1,10 @@
-# 🩸 LeukoAns — Blood Cell Recognition (Computer Vision)
+# LeukoAns — Blood Cell Recognition 
 
 Prototype of a local machine vision system that classifies white blood cells (and platelets) from microscope photos. It returns the predicted class and confidence.
 
 Uses MobileNetV3-Small by default; another model can be plugged in. Russian version: `README_RUS.md`.
 
-## 📦 Classification (8 classes)
+## Classification (8 classes)
 1. `basophil`
 2. `eosinophil`
 3. `erythroblast`
@@ -14,7 +14,7 @@ Uses MobileNetV3-Small by default; another model can be plugged in. Russian vers
 7. `neutrophil`
 8. `platelet`
 
-## ⚙️ Project Architecture
+## Project Architecture
 
 *   **`prepare_data.py`** — splits the dataset 70/15/15 into `train`/`val`/`test` (stratified by class). Copies photos from `raw_img` under UUID names and records the split and seed in `Resources/split.json`. No class balancing during training.
 *   **`dataset.py`** — data loading and augmentations via Albumentations.
@@ -23,16 +23,17 @@ Uses MobileNetV3-Small by default; another model can be plugged in. Russian vers
 *   **`inference.py`** — predicts classes for test photos, renders them and writes `inference_results.json`.
 *   **`evaluate.py`** — computes accuracy, macro-F1, per-class precision/recall/F1 and a confusion matrix from `inference_results.json` into `results/metrics/`.
 
-## 🚀 Deployment and Data Handling
+## Deployment and Data Handling
 
 Python 3.12 is required. Dependencies are in `requirements.txt`; an isolated environment is recommended:
 
 ```bash
 python -m venv venv
 venv\Scripts\pip install -r requirements.txt   # Windows
+venv/bin/pip install -r requirements.txt  #Linux
 ```
 
-### ⚡ PyTorch: CPU vs GPU
+### PyTorch: CPU and GPU
 
 `requirements.txt` does **not** install torch — pick the build for your hardware:
 
@@ -40,7 +41,7 @@ venv\Scripts\pip install -r requirements.txt   # Windows
 # NVIDIA GPU (as used by the authors, RTX 4060 / cu128):
 venv\Scripts\pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
 
-# CPU only (slower — training the full dataset takes hours):
+# CPU only (slower):
 venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 ```
 
@@ -56,14 +57,14 @@ Everything needed for a quick start (dataset + trained weights) is packed in `Re
 Download the archive and place the eight per-class folders into `Resources/raw_img/`:
 
 ```
-Resources/raw_img/basophil/       (1218 images)
-Resources/raw_img/eosinophil/     (3117)
-Resources/raw_img/erythroblast/   (1551)
-Resources/raw_img/ig/             (2895)
-Resources/raw_img/lymphocyte/     (1214)
-Resources/raw_img/monocyte/       (1420)
-Resources/raw_img/neutrophil/     (3330)
-Resources/raw_img/platelet/       (2348)
+Resources/raw_img/basophil/    (1218 images)
+Resources/raw_img/eosinophil/  (3117)
+Resources/raw_img/erythroblast/(1551)
+Resources/raw_img/ig/          (2895)
+Resources/raw_img/lymphocyte/  (1214)
+Resources/raw_img/monocyte/    (1420)
+Resources/raw_img/neutrophil/  (3330)
+Resources/raw_img/platelet/    (2348)
 ```
 
 ### 1. Dataset preparation
@@ -84,7 +85,7 @@ python Resources/code/inference.py   # JSON + rendered images
 python Resources/code/evaluate.py    # metrics and confusion matrix
 ```
 
-## 📊 Results
+## Results
 Results live in `results/` (project root, gitignored):
 - `images/` — images with the predicted class and confidence;
 - `inference_results.json` — structured output for integration with external systems;
@@ -99,5 +100,5 @@ Results live in `results/` (project root, gitignored):
 }
 ```
 
-## 📄 License
+## License
 Code — MIT (see `LICENSE`). Dataset — [CC BY 4.0](https://data.mendeley.com/datasets/snkd93bnjr/1) by Acevedo, Merino, Alférez, Molina, Boldú, Rodellar.
