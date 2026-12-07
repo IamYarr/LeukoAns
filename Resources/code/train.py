@@ -6,11 +6,11 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import numpy as np
-from torchvision.models import mobilenet_v3_small, MobileNet_V3_Small_Weights
 from pathlib import Path
 from model import build_model
 
-from dataset import get_dataloaders, CLASSES
+from dataset import FreshnessDataset, val_transform, get_dataloaders, CLASSES
+from torch.utils.data import DataLoader
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_SAVE_DIR = BASE_DIR / "Resources" / "models"
@@ -30,12 +30,22 @@ def set_seed(seed: int):
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-def train_model(seed: int):
+def train_model(seed: int, no_aug: bool = False):
     set_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Обучение запущено на: {device} (seed={seed})")
+    print(f"Обучение запущено на: {device} (seed={seed}, "
+          f"аугментации: {'выкл' if no_aug else 'вкл'})")
 
-    train_loader, val_loader, train_dataset, val_dataset = get_dataloaders(batch_size=16)
+    if no_aug:
+        # Абляция: тот же пайплайн, но без аугментаций (только Resize+Normalize)
+        train_dataset = FreshnessDataset(BASE_DIR / "Resources" / "img" / "train",
+                                         transform=val_transform)
+        val_dataset = FreshnessDataset(BASE_DIR / "Resources" / "img" / "val",
+                                       transform=val_transform)
+        train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True, num_workers=0)
+        val_loader = DataLoader(val_dataset, batch_size=16, shuffle=False, num_workers=0)
+    else:
+        train_loader, val_loader, train_dataset, val_dataset = get_dataloaders(batch_size=16)
     
     model = build_model(len(CLASSES)).to(device)
     
@@ -110,6 +120,7 @@ def train_model(seed: int):
             "seed": seed,
             "epochs": EPOCHS,
             "learning_rate": LEARNING_RATE,
+            "no_aug": no_aug,
             "best_val_loss": round(best_val_loss, 4),
             "best_val_acc": round(best_val_acc, 4),
             "model_file": MODEL_SAVE_PATH.name,
@@ -122,5 +133,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Обучение классификатора клеток крови")
     parser.add_argument("--seed", type=int, default=7,
                         help="Зерно генератора случайности (воспроизводимость)")
+    parser.add_argument("--no-aug", action="store_true",
+                        help="Абляция: обучать без аугментаций")
     args = parser.parse_args()
-    train_model(seed=args.seed)
+    train_model(seed=args.seed, no_aug=args.no_aug)

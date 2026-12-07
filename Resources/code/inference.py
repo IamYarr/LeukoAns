@@ -1,7 +1,14 @@
+"""Нейросетевой подход: инференс на тестовой выборке + общие метрики.
+
+Прогоняет обученную MobileNetV3 по test, пишет results/nn/metrics.json
+(через общую функцию metrics.save_metrics, с таймингами) и JSON предсказаний.
+Абляция по аугментациям живёт в train.py (--no-aug): признаки те же,
+переобучать надо с другим флагом, здесь только метрики готовых весов.
+"""
 import argparse
-import os
 import cv2
 import json
+import time
 import torch
 import torch.nn.functional as F
 from pathlib import Path
@@ -9,16 +16,12 @@ from pathlib import Path
 #cборщик модели и классы/трансформации
 from model import build_model
 from dataset import val_transform, CLASSES
+from metrics import save_metrics
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = BASE_DIR / "Resources" / "models" / "mobilenetv3_blood_cells.pth"
 TEST_DIR = BASE_DIR / "Resources" / "img" / "test"
 RESULTS_DIR = BASE_DIR / "results"
-IMAGES_DIR = RESULTS_DIR / "images"
-
-IMAGES_DIR.mkdir(parents=True, exist_ok=True)
-
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 COLORS = {
     "basophil": (203, 117, 0),      # синий
@@ -31,7 +34,8 @@ COLORS = {
     "platelet": (160, 160, 160),    # серый
 }
 
-def run_inference():
+def run_inference(tag="nn", render=True):
+    # Проверка наличия обученной модели
     if not MODEL_PATH.exists():
         print(f"Ошибка: Веса модели не найдены по пути {MODEL_PATH}")
         return
@@ -45,6 +49,7 @@ def run_inference():
     model.eval() # Обязательно переводим в режим оценки!
 
     results_data = []
+    predict_seconds = 0.0
 
     with torch.no_grad():
         for class_name in CLASSES:
@@ -59,21 +64,23 @@ def run_inference():
                 img_bgr = cv2.imread(str(img_path))
                 if img_bgr is None:
                     continue
-                
+
                 img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-                
+
                 # Применяем валидационные трансформации (Resize + Normalize)
                 transformed = val_transform(image=img_rgb)
                 # Добавляем измерение батча (из [C, H, W] -> [1, C, H, W])
                 tensor = transformed['image'].unsqueeze(0).to(device)
 
+                t0 = time.time()
                 # получение сырых чисел - логитов
                 outputs = model(tensor)
-                
+
                 # логиты в проценты уверенности (от 0 до 1)
                 probabilities = F.softmax(outputs, dim=1)
                 confidence, predicted_idx = torch.max(probabilities, 1)
-                
+                predict_seconds += time.time() - t0
+
                 pred_class = CLASSES[predicted_idx.item()]
                 conf_value = round(confidence.item(), 4)
 
@@ -84,6 +91,9 @@ def run_inference():
                     "confidence": conf_value
                 })
 
+                if not render:
+                    continue
+
                 text = f"{pred_class}: {conf_value:.2f}"
                 font = cv2.FONT_HERSHEY_SIMPLEX
                 font_scale = 0.8
@@ -92,13 +102,11 @@ def run_inference():
 
                 img_height, img_width = img_bgr.shape[:2]
 
-
                 # расчет размеров текста
                 (text_width, text_height), baseline = cv2.getTextSize(text, font, font_scale, thickness)
-                
 
                 max_text_width = img_width - 20
-                
+
                 # текст не влезает -> пропорционально сжимаем шрифт
                 if text_width > max_text_width:
                     font_scale = font_scale * (max_text_width / text_width)
@@ -108,19 +116,25 @@ def run_inference():
                     (text_width, text_height), baseline = cv2.getTextSize(text, font, font_scale, thickness)
 
                 cv2.rectangle(img_bgr, (10, 10), (10 + text_width, 10 + text_height + baseline), (0, 0, 0), cv2.FILLED)
-                
                 cv2.putText(img_bgr, text, (10, 10 + text_height), font, font_scale, color, thickness)
-                save_path = IMAGES_DIR / f"demo_{img_path.name}"
+                save_path = RESULTS_DIR / "images" / f"demo_{img_path.name}"
                 cv2.imwrite(str(save_path), img_bgr)
 
-    json_path = RESULTS_DIR / "inference_results.json"
-    with open(json_path, "w", encoding="utf-8") as f:
+    # JSON предсказаний и общие метрики с таймингами
+    out_dir = RESULTS_DIR / tag
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with open(out_dir / "predictions.json", "w", encoding="utf-8") as f:
         json.dump(results_data, f, indent=4, ensure_ascii=False)
 
-    print(f"Готово! Обработано {len(results_data)} фото. "
-          f"JSON: {json_path}, размеченные фото: {IMAGES_DIR}")
+    save_metrics(results_data, tag, None, predict_seconds,
+                 extra={"approach": "MobileNetV3-Small (neural network)"})
+    print(f"Готово! Обработано {len(results_data)} фото.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Инференс на тестовой выборке")
-    parser.parse_args()
-    run_inference()
+    parser.add_argument("--tag", default="nn",
+                        help="Имя папки в results (nn / nn_no_aug для абляции)")
+    parser.add_argument("--no-render", action="store_true",
+                        help="Не рисовать плашки на тестовых фото")
+    args = parser.parse_args()
+    run_inference(tag=args.tag, render=not args.no_render)
