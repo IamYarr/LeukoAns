@@ -2,7 +2,8 @@
   "seed": 7,
   "epochs": 30,
   "learning_rate": 0.0001,
-  "best_val_loss": 0.0529,
-  "best_val_acc": 0.9836,
-  "model_file": "mobilenetv3_blood_cells.pth"
+  "no_aug": true,
+  "best_val_loss": 0.0652,
+  "best_val_acc": 0.9793,
+  "model_file": "mobilenetv3_blood_cells_noaug.pth"
 }

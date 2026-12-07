@@ -90,7 +90,9 @@ def run_classic(seed=7, clean_mask=True):
     kept_test = [p for p, ok in zip(test_paths, test_keep) if ok]
     X_train = np.stack([cell_features(read_rgb(p), clean_mask)[0] for p in kept_train])
     X_test = np.stack([cell_features(read_rgb(p), clean_mask)[0] for p in kept_test])
+    feature_seconds = time.time() - t0
 
+    t0 = time.time()
     tree = DecisionTreeClassifier(random_state=seed).fit(X_train, y_train[train_keep])
     train_seconds = time.time() - t0
 
@@ -104,7 +106,8 @@ def run_classic(seed=7, clean_mask=True):
     tag = "classic" if clean_mask else "classic_no_cleaning"
     save_metrics(records, tag, train_seconds, predict_seconds,
                  extra={"approach": "classic (Otsu mask + decision tree)",
-                        "mask_cleaning": clean_mask, "seed": seed})
+                        "mask_cleaning": clean_mask, "seed": seed,
+                        "feature_seconds": round(feature_seconds, 2)})
 
 
 if __name__ == "__main__":

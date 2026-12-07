@@ -1,6 +1,7 @@
 import argparse
 import json
 import random
+import time
 
 import torch
 import torch.nn as nn
@@ -35,6 +36,11 @@ def train_model(seed: int, no_aug: bool = False):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Обучение запущено на: {device} (seed={seed}, "
           f"аугментации: {'выкл' if no_aug else 'вкл'})")
+
+    # Абляция без аугментаций учится в отдельный файл, основные веса не трогаем
+    model_path = MODEL_SAVE_DIR / ("mobilenetv3_blood_cells_noaug.pth" if no_aug
+                                   else "mobilenetv3_blood_cells.pth")
+    total_train_seconds = time.time()
 
     if no_aug:
         # Абляция: тот же пайплайн, но без аугментаций (только Resize+Normalize)
@@ -111,9 +117,9 @@ def train_model(seed: int, no_aug: bool = False):
         if epoch_val_acc - best_val_acc >= -0.1 and epoch_val_loss <= best_val_loss:
             best_val_acc = epoch_val_acc
             best_val_loss = epoch_val_loss
-            torch.save(model.state_dict(), MODEL_SAVE_PATH)
+            torch.save(model.state_dict(), model_path)
 
-    print(f"Обучение завершено. Итоговая модель лежит в {MODEL_SAVE_PATH}")
+    print(f"Обучение завершено. Итоговая модель лежит в {model_path}")
 
     TRAINING_META_PATH.write_text(
         json.dumps({
@@ -123,7 +129,8 @@ def train_model(seed: int, no_aug: bool = False):
             "no_aug": no_aug,
             "best_val_loss": round(best_val_loss, 4),
             "best_val_acc": round(best_val_acc, 4),
-            "model_file": MODEL_SAVE_PATH.name,
+            "model_file": model_path.name,
+            "train_seconds": round(time.time() - total_train_seconds, 2),
         }, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )

@@ -34,17 +34,26 @@ COLORS = {
     "platelet": (160, 160, 160),    # серый
 }
 
-def run_inference(tag="nn", render=True):
+def _read_train_meta():
+    """Тайминг последнего обучения из training_meta.json (если он есть)."""
+    meta_path = BASE_DIR / "Resources" / "training_meta.json"
+    if not meta_path.exists():
+        return None
+    return json.loads(meta_path.read_text(encoding="utf-8"))
+
+
+def run_inference(tag="nn", render=True, model_path=None):
+    model_path = Path(model_path) if model_path else MODEL_PATH
     # Проверка наличия обученной модели
-    if not MODEL_PATH.exists():
-        print(f"Ошибка: Веса модели не найдены по пути {MODEL_PATH}")
+    if not model_path.exists():
+        print(f"Ошибка: Веса модели не найдены по пути {model_path}")
         return
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Инференс запущен на: {device}")
 
     model = build_model(len(CLASSES))
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=device, weights_only=True))
+    model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
     model.to(device)
     model.eval() # Обязательно переводим в режим оценки!
 
@@ -127,14 +136,19 @@ def run_inference(tag="nn", render=True):
         json.dump(results_data, f, indent=4, ensure_ascii=False)
 
     save_metrics(results_data, tag, None, predict_seconds,
-                 extra={"approach": "MobileNetV3-Small (neural network)"})
+                 extra={"approach": "MobileNetV3-Small (neural network)",
+                        "train_seconds": train_meta.get("train_seconds")
+                        if (train_meta := _read_train_meta()) is not None else None,
+                        "weights": model_path.name})
     print(f"Готово! Обработано {len(results_data)} фото.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Инференс на тестовой выборке")
     parser.add_argument("--tag", default="nn",
                         help="Имя папки в results (nn / nn_no_aug для абляции)")
+    parser.add_argument("--model", default=None,
+                        help="Путь к весам (по умолчанию mobilenetv3_blood_cells.pth)")
     parser.add_argument("--no-render", action="store_true",
                         help="Не рисовать плашки на тестовых фото")
     args = parser.parse_args()
-    run_inference(tag=args.tag, render=not args.no_render)
+    run_inference(tag=args.tag, render=not args.no_render, model_path=args.model)

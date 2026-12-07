@@ -105,7 +105,9 @@ def run_laws(seed=7, win=15, classifier="logreg", use_texture=True, drop=None):
     test_imgs = [im for im in map(read_rgb, test_paths) if im is not None]
     X_train = np.stack([laws_features(im, win, active, use_texture) for im in train_imgs])
     X_test = np.stack([laws_features(im, win, active, use_texture) for im in test_imgs])
+    feature_seconds = time.time() - t0
 
+    t0 = time.time()
     if classifier == "svm":
         model = make_pipeline(StandardScaler(), LinearSVC(random_state=seed, max_iter=5000))
     else:
@@ -124,7 +126,8 @@ def run_laws(seed=7, win=15, classifier="logreg", use_texture=True, drop=None):
 
     tag = "laws"
     extra = {"approach": f"Laws textures + {classifier}", "window": win,
-             "use_texture": use_texture, "dropped_pair": drop, "seed": seed}
+             "use_texture": use_texture, "dropped_pair": drop, "seed": seed,
+             "feature_seconds": round(feature_seconds, 2)}
     if not use_texture:
         tag = "laws_no_texture"
     elif drop:
