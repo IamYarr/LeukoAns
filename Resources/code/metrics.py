@@ -1,9 +1,9 @@
 """Общая функция метрик для всех трёх подходов.
 
-Считает accuracy, macro-F1, precision/recall/F1 по классам и матрицу ошибок
-из списка записей {true_class, predicted_class}. Дополнительно принимает
-время обучения и предсказания в секундах. Всё пишется в свою папку results/<name>:
-metrics.json, metrics.txt, confusion_matrix.png.
+Считает accuracy (с 95% ДИ Вильсона), macro-F1, precision/recall/F1 по классам
+и матрицу ошибок из списка записей {true_class, predicted_class}. Дополнительно
+принимает время обучения и предсказания в секундах. Всё пишется в свою папку
+results/<name>: metrics.json, metrics.txt, predictions.json, confusion_matrix.png.
 """
 import json
 import cv2
@@ -88,6 +88,17 @@ def draw_confusion_matrix(matrix, save_path):
     cv2.imwrite(str(save_path), img)
 
 
+def wilson_ci(correct, n, z=1.96):
+    """95% доверительный интервал Вильсона для доли правильных ответов."""
+    if n == 0:
+        return 0.0, 0.0
+    p = correct / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) / denom) ** 0.5
+    return max(0.0, center - half), min(1.0, center + half)
+
+
 def save_metrics(records, out_name, train_seconds=None, predict_seconds=None, extra=None):
     """Единая точка записи метрик: results/<out_name>/{metrics.json,metrics.txt,confusion_matrix.png}.
 
@@ -101,11 +112,14 @@ def save_metrics(records, out_name, train_seconds=None, predict_seconds=None, ex
     correct = sum(matrix[i][i] for i in range(len(CLASSES)))
     accuracy = correct / total if total else 0.0
     macro_f1 = sum(v["f1"] for v in per_class.values()) / len(CLASSES)
+    ci_low, ci_high = wilson_ci(correct, total)
 
     metrics = {
         "n_samples": total,
         "accuracy": round(accuracy, 4),
+        "accuracy_ci95": [round(ci_low, 4), round(ci_high, 4)],
         "macro_f1": round(macro_f1, 4),
+        "device": (extra or {}).get("device"),
         "train_seconds": round(train_seconds, 2) if train_seconds is not None else None,
         "predict_seconds": round(predict_seconds, 4) if predict_seconds is not None else None,
         "seconds_per_image": round(predict_seconds / total, 5)
@@ -124,6 +138,9 @@ def save_metrics(records, out_name, train_seconds=None, predict_seconds=None, ex
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "metrics.json").write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Построчные предсказания для разбора ошибок
+    (out_dir / "predictions.json").write_text(
+        json.dumps(records, indent=4, ensure_ascii=False), encoding="utf-8")
     draw_confusion_matrix(matrix, out_dir / "confusion_matrix.png")
 
     timing = ""
@@ -133,6 +150,7 @@ def save_metrics(records, out_name, train_seconds=None, predict_seconds=None, ex
         timing += f"   predict: {predict_seconds:.2f}s ({predict_seconds / total * 1000:.2f} ms/img)"
     lines = [
         f"Samples: {total}   Accuracy: {accuracy:.4f}   macro-F1: {macro_f1:.4f}{timing}",
+        f"Accuracy 95% CI (Wilson): [{ci_low:.4f}, {ci_high:.4f}]",
         "",
         f"{'class':<13}{'precision':>10}{'recall':>10}{'f1':>10}{'support':>9}",
     ]
@@ -176,4 +194,6 @@ def write_summary():
     lines = [header, "-" * len(header)]
     lines += [f"{n:<22}{a if a is not None else '-':>9}{f if f is not None else '-':>10}"
               f"{t:>20}{p:>12}" for n, a, f, t, p in rows]
+    lines += ["", "predict = от готовой картинки до ответа (признаки/предобработка включены);",
+              "классика и Лавс считали на CPU, нейронка - на GPU (см. device в metrics.json)."]
     (RESULTS_DIR / "summary.txt").write_text("\n".join(lines), encoding="utf-8")

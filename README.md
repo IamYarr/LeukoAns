@@ -19,10 +19,10 @@ Uses MobileNetV3-Small by default; another model can be plugged in. Russian vers
 *   **`prepare_data.py`** — splits the dataset 70/15/15 into `train`/`val`/`test` (stratified by class). Copies photos from `raw_img` under UUID names and records the split and seed in `Resources/split.json`. No class balancing during training.
 *   **`dataset.py`** — data loading and augmentations via Albumentations. Single source of `CLASSES`.
 *   **`model.py`** — loads pretrained weights (transfer learning) and adapts the classifier to the 8 classes.
-*   **Neural approach:** **`train.py`** — trains MobileNetV3-Small for 30 epochs and overwrites the weights when an epoch is the best so far. **`inference.py`** — predicts classes for test photos, writes per-run metrics (accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, timings) through the shared function below.
+*   **Neural approach:** **`train.py`** — trains MobileNetV3-Small for 30 epochs and overwrites the weights when an epoch is the best so far; training parameters are saved next to the weights as `<weights>.meta.json`. **`inference.py`** — predicts classes for test photos, writes per-run metrics (accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, timings) through the shared function below.
 *   **Classic approach:** **`classic.py`** — Otsu threshold to find the cell nucleus, mask cleanup, simple numbers (nucleus area, color stats, part count), then a decision tree. Runs feature extraction, training and test evaluation in one go.
 *   **Laws approach:** **`laws.py`** — Laws texture energies (L5/E5/S5/R5 pairs) plus color stats, then logistic regression or a linear SVM. Also single-command.
-*   **`metrics.py`** — shared evaluation function: every run writes `results/<run>/metrics.json`, `metrics.txt`, `confusion_matrix.png` and updates the `results/summary.txt` comparison table.
+*   **`metrics.py`** — shared evaluation function: every run writes `results/<run>/metrics.json`, `metrics.txt`, `predictions.json`, `confusion_matrix.png` and updates the `results/summary.txt` comparison table.
 
 ## Deployment and Data Handling
 
@@ -98,21 +98,33 @@ Feature extraction, training and test evaluation run in a single command:
 Also single-command; the flags are the ablations:
 ```bash
 .\venv\Scripts\python Resources\code\laws.py --seed 7                  # textures + logistic regression -> results/laws/
-.\venv\Scripts\python Resources\code\laws.py --seed 7 --classifier svm # same with linear SVM (overwrites results/laws/)
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --classifier svm # same with linear SVM -> results/laws_svm/
 .\venv\Scripts\python Resources\code\laws.py --seed 7 --no-texture     # ablation: color/brightness only -> results/laws_no_texture/
 .\venv\Scripts\python Resources\code\laws.py --seed 7 --drop L5E5      # ablation: drop one Laws pair -> results/laws_no_L5E5/
 .\venv\Scripts\python Resources\code\laws.py --seed 7 --window 9       # ablation: energy window 9  -> results/laws_win9/
 .\venv\Scripts\python Resources\code\laws.py --seed 7 --window 25      # ablation: energy window 25 -> results/laws_win25/
 ```
 
-Every run (any approach, any ablation) writes `results/<run>/metrics.json` with accuracy, macro-F1, per-class precision/recall/F1, a confusion matrix and train/predict timings, and appends a row to the `results/summary.txt` comparison table.
+Every run (any approach, any ablation) writes `results/<run>/metrics.json` with accuracy (+ 95% Wilson CI), macro-F1, per-class precision/recall/F1, a confusion matrix and train/predict timings, plus `predictions.json` with per-image predictions, and appends a row to the `results/summary.txt` comparison table.
+
+## Timing methodology
+
+`predict` measures **from ready image to answer**: reading the file, all preprocessing / feature extraction and the model call itself. Nothing is cached or measured separately — the three approaches are compared on equal terms. `train` for classic and Laws includes feature extraction over the training set (`<feature_seconds>+<fit_seconds>` in the summary).
+
+Hardware the published numbers were obtained on: classic and Laws run on CPU (scikit-learn, single-threaded BLAS), the neural network on an NVIDIA RTX 4060 GPU (`device` field in each `metrics.json`). Timings are therefore comparable across approaches only with that difference in mind.
+
+The neural network predicts one image at a time (batch size 1, as in real local use); `torch.cuda.synchronize()` is called before the timer stops so asynchronous GPU work is not cut off.
+
+## Hyperparameters: honesty note
+
+Classic and Laws use **scikit-learn defaults** for their classifiers (decision tree, LogisticRegression, LinearSVC; only `max_iter=5000`/`random_state` for reproducibility). They are **not tuned on the validation set** — the val split is left untouched for them, so their test numbers are not inflated by hyperparameter search. The main Laws configuration (window 15 + logistic regression) was fixed in advance; other windows and classifier are reported as ablations, not as cherry-picked results. The neural network does use the val split for early weights selection (best epoch by val loss/accuracy).
 
 ## Results
 Results live in `results/` (project root, gitignored):
 - `<run>/metrics.json` — accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, train/predict timings;
 - `<run>/metrics.txt` — the same as a readable table;
+- `<run>/predictions.json` — per-image predictions (all approaches);
 - `<run>/confusion_matrix.png` — rendered confusion matrix;
-- `<run>/predictions.json` — per-image predictions (neural approach);
 - `<run>/images/` — test photos with the predicted class and confidence (if rendering is on);
 - `summary.txt` — comparison table of all runs.
 

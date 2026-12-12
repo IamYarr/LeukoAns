@@ -84,19 +84,25 @@ def run_classic(seed=7, clean_mask=True):
           f"очистка маски: {'вкл' if clean_mask else 'выкл'}")
 
     t0 = time.time()
-    train_keep = [im is not None for im in map(read_rgb, train_paths)]
-    test_keep = [im is not None for im in map(read_rgb, test_paths)]
+    train_imgs = [read_rgb(p) for p in train_paths]
+    train_keep = [im is not None for im in train_imgs]
     kept_train = [p for p, ok in zip(train_paths, train_keep) if ok]
-    kept_test = [p for p, ok in zip(test_paths, test_keep) if ok]
-    X_train = np.stack([cell_features(read_rgb(p), clean_mask)[0] for p in kept_train])
-    X_test = np.stack([cell_features(read_rgb(p), clean_mask)[0] for p in kept_test])
+    X_train = np.stack([cell_features(im, clean_mask)[0]
+                        for im, ok in zip(train_imgs, train_keep) if ok])
+    del train_imgs
     feature_seconds = time.time() - t0
 
     t0 = time.time()
     tree = DecisionTreeClassifier(random_state=seed).fit(X_train, y_train[train_keep])
     train_seconds = time.time() - t0
 
+    # Честный predict: от готовой картинки до ответа - чтение, признаки, предсказание
     t0 = time.time()
+    test_imgs = [read_rgb(p) for p in test_paths]
+    test_keep = [im is not None for im in test_imgs]
+    kept_test = [p for p, ok in zip(test_paths, test_keep) if ok]
+    X_test = np.stack([cell_features(im, clean_mask)[0]
+                       for im, ok in zip(test_imgs, test_keep) if ok])
     y_pred = tree.predict(X_test)
     predict_seconds = time.time() - t0
 
@@ -107,7 +113,8 @@ def run_classic(seed=7, clean_mask=True):
     save_metrics(records, tag, train_seconds, predict_seconds,
                  extra={"approach": "classic (Otsu mask + decision tree)",
                         "mask_cleaning": clean_mask, "seed": seed,
-                        "feature_seconds": round(feature_seconds, 2)})
+                        "feature_seconds": round(feature_seconds, 2),
+                        "device": "CPU", "hyperparams": "sklearn defaults (no val tuning)"})
 
 
 if __name__ == "__main__":

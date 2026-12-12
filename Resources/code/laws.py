@@ -99,12 +99,11 @@ def run_laws(seed=7, win=15, classifier="logreg", use_texture=True, drop=None):
           + (f", без {drop}" if drop else ""))
 
     t0 = time.time()
-    train_keep = [im is not None for im in map(read_rgb, train_paths)]
-    test_keep = [im is not None for im in map(read_rgb, test_paths)]
-    train_imgs = [im for im in map(read_rgb, train_paths) if im is not None]
-    test_imgs = [im for im in map(read_rgb, test_paths) if im is not None]
-    X_train = np.stack([laws_features(im, win, active, use_texture) for im in train_imgs])
-    X_test = np.stack([laws_features(im, win, active, use_texture) for im in test_imgs])
+    train_imgs = [read_rgb(p) for p in train_paths]
+    train_keep = [im is not None for im in train_imgs]
+    X_train = np.stack([laws_features(im, win, active, use_texture)
+                        for im, ok in zip(train_imgs, train_keep) if ok])
+    del train_imgs
     feature_seconds = time.time() - t0
 
     t0 = time.time()
@@ -115,25 +114,33 @@ def run_laws(seed=7, win=15, classifier="logreg", use_texture=True, drop=None):
     model.fit(X_train, y_train[train_keep])
     train_seconds = time.time() - t0
 
+    # Честный predict: от готовой картинки до ответа - чтение, признаки, предсказание
     t0 = time.time()
+    test_imgs = [read_rgb(p) for p in test_paths]
+    test_keep = [im is not None for im in test_imgs]
+    kept_test = [p for p, ok in zip(test_paths, test_keep) if ok]
+    X_test = np.stack([laws_features(im, win, active, use_texture)
+                       for im, ok in zip(test_imgs, test_keep) if ok])
     y_pred = model.predict(X_test)
     predict_seconds = time.time() - t0
 
     records = [{"file_name": p.name, "true_class": CLASSES[int(t)],
                 "predicted_class": CLASSES[int(pr)]}
-               for p, t, pr in zip(test_paths, y_test[test_keep], y_pred)
-               if p is not None]
+               for p, t, pr in zip(kept_test, y_test[test_keep], y_pred)]
 
     tag = "laws"
     extra = {"approach": f"Laws textures + {classifier}", "window": win,
              "use_texture": use_texture, "dropped_pair": drop, "seed": seed,
-             "feature_seconds": round(feature_seconds, 2)}
+             "feature_seconds": round(feature_seconds, 2),
+             "device": "CPU", "hyperparams": "sklearn defaults (no val tuning)"}
     if not use_texture:
         tag = "laws_no_texture"
     elif drop:
         tag = f"laws_no_{drop}"
     elif win != 15:
         tag = f"laws_win{win}"
+    elif classifier == "svm":
+        tag = "laws_svm"
     save_metrics(records, tag, train_seconds, predict_seconds, extra=extra)
 
 

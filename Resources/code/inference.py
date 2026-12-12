@@ -34,9 +34,9 @@ COLORS = {
     "platelet": (160, 160, 160),    # серый
 }
 
-def _read_train_meta():
-    """Тайминг последнего обучения из training_meta.json (если он есть)."""
-    meta_path = BASE_DIR / "Resources" / "training_meta.json"
+def _read_train_meta(model_path):
+    """Параметры обучения из <weights>.meta.json рядом с файлом весов."""
+    meta_path = model_path.with_suffix(".meta.json")
     if not meta_path.exists():
         return None
     return json.loads(meta_path.read_text(encoding="utf-8"))
@@ -88,6 +88,9 @@ def run_inference(tag="nn", render=True, model_path=None):
                 # логиты в проценты уверенности (от 0 до 1)
                 probabilities = F.softmax(outputs, dim=1)
                 confidence, predicted_idx = torch.max(probabilities, 1)
+                if device.type == "cuda":
+                    # GPU асинхронный: без синхронизации таймер мерил бы не то
+                    torch.cuda.synchronize()
                 predict_seconds += time.time() - t0
 
                 pred_class = CLASSES[predicted_idx.item()]
@@ -129,16 +132,12 @@ def run_inference(tag="nn", render=True, model_path=None):
                 save_path = RESULTS_DIR / "images" / f"demo_{img_path.name}"
                 cv2.imwrite(str(save_path), img_bgr)
 
-    # JSON предсказаний и общие метрики с таймингами
-    out_dir = RESULTS_DIR / tag
-    out_dir.mkdir(parents=True, exist_ok=True)
-    with open(out_dir / "predictions.json", "w", encoding="utf-8") as f:
-        json.dump(results_data, f, indent=4, ensure_ascii=False)
-
+    # Общие метрики с таймингами (predictions.json пишет save_metrics)
     save_metrics(results_data, tag, None, predict_seconds,
                  extra={"approach": "MobileNetV3-Small (neural network)",
+                        "device": device.type,
                         "train_seconds": train_meta.get("train_seconds")
-                        if (train_meta := _read_train_meta()) is not None else None,
+                        if (train_meta := _read_train_meta(model_path)) is not None else None,
                         "weights": model_path.name})
     print(f"Готово! Обработано {len(results_data)} фото.")
 

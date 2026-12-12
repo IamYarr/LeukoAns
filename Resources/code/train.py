@@ -17,7 +17,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_SAVE_DIR = BASE_DIR / "Resources" / "models"
 MODEL_SAVE_DIR.mkdir(parents=True, exist_ok=True) 
 MODEL_SAVE_PATH = MODEL_SAVE_DIR / "mobilenetv3_blood_cells.pth"
-TRAINING_META_PATH = BASE_DIR / "Resources" / "training_meta.json"
 
 EPOCHS = 30 
 LEARNING_RATE = 0.0001
@@ -121,7 +120,9 @@ def train_model(seed: int, no_aug: bool = False):
 
     print(f"Обучение завершено. Итоговая модель лежит в {model_path}")
 
-    TRAINING_META_PATH.write_text(
+    # Мета-файл живёт рядом с весами: у каждой модели свои параметры обучения
+    meta_path = model_path.with_suffix(".meta.json")
+    meta_path.write_text(
         json.dumps({
             "seed": seed,
             "epochs": EPOCHS,
@@ -134,7 +135,7 @@ def train_model(seed: int, no_aug: bool = False):
         }, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"Параметры обучения сохранены: {TRAINING_META_PATH}")
+    print(f"Параметры обучения сохранены: {meta_path}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Обучение классификатора клеток крови")
