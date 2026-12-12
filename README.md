@@ -17,11 +17,12 @@ Uses MobileNetV3-Small by default; another model can be plugged in. Russian vers
 ## Project Architecture
 
 *   **`prepare_data.py`** — splits the dataset 70/15/15 into `train`/`val`/`test` (stratified by class). Copies photos from `raw_img` under UUID names and records the split and seed in `Resources/split.json`. No class balancing during training.
-*   **`dataset.py`** — data loading and augmentations via Albumentations.
+*   **`dataset.py`** — data loading and augmentations via Albumentations. Single source of `CLASSES`.
 *   **`model.py`** — loads pretrained weights (transfer learning) and adapts the classifier to the 8 classes.
-*   **`train.py`** — trains for 30 epochs and overwrites the weights when an epoch is the best so far.
-*   **`inference.py`** — predicts classes for test photos, renders them and writes `inference_results.json`.
-*   **`evaluate.py`** — computes accuracy, macro-F1, per-class precision/recall/F1 and a confusion matrix from `inference_results.json` into `results/metrics/`.
+*   **Neural approach:** **`train.py`** — trains MobileNetV3-Small for 30 epochs and overwrites the weights when an epoch is the best so far. **`inference.py`** — predicts classes for test photos, writes per-run metrics (accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, timings) through the shared function below.
+*   **Classic approach:** **`classic.py`** — Otsu threshold to find the cell nucleus, mask cleanup, simple numbers (nucleus area, color stats, part count), then a decision tree. Runs feature extraction, training and test evaluation in one go.
+*   **Laws approach:** **`laws.py`** — Laws texture energies (L5/E5/S5/R5 pairs) plus color stats, then logistic regression or a linear SVM. Also single-command.
+*   **`metrics.py`** — shared evaluation function: every run writes `results/<run>/metrics.json`, `metrics.txt`, `confusion_matrix.png` and updates the `results/summary.txt` comparison table.
 
 ## Deployment and Data Handling
 
@@ -73,23 +74,47 @@ Resources/raw_img/platelet/    (2348)
 ```
 Copies photos from `raw_img` to `Resources/img/` (train/val/test); originals stay in place. The same seed gives the same split, saved to `Resources/split.json`.
 
-### 2. Training
+### 2. Neural approach
 ```bash
-.\venv\Scripts\python Resources\code\train.py --seed 7
-```
-The weights of the best epoch are saved to `Resources/models/mobilenetv3_blood_cells.pth`.
+# training (both variants — this is the augmentation ablation):
+.\venv\Scripts\python Resources\code\train.py --seed 7                 # with augmentations -> Resources/models/mobilenetv3_blood_cells.pth
+.\venv\Scripts\python Resources\code\train.py --seed 7 --no-aug        # without augmentations -> ..._noaug.pth
 
-### 3. Inference and metrics
-```bash
-.\venv\Scripts\python Resources\code\inference.py   # JSON + rendered images
-.\venv\Scripts\python Resources\code\evaluate.py    # metrics and confusion matrix
+# inference + metrics + timings (one command per trained variant):
+.\venv\Scripts\python Resources\code\inference.py --no-render          # -> results/nn/
+.\venv\Scripts\python Resources\code\inference.py --tag nn_no_aug --no-render --model Resources\models\mobilenetv3_blood_cells_noaug.pth
+                                                                       # -> results/nn_no_aug/
 ```
+Without `--no-render` the test photos are saved with predicted class and confidence in `results/<run>/images/`. Drop `--model` to use the default weights.
+
+### 3. Classic approach (Otsu + decision tree)
+Feature extraction, training and test evaluation run in a single command:
+```bash
+.\venv\Scripts\python Resources\code\classic.py --seed 7               # -> results/classic/
+.\venv\Scripts\python Resources\code\classic.py --seed 7 --no-cleaning # ablation: raw mask -> results/classic_no_cleaning/
+```
+
+### 4. Laws texture approach (+ logreg / SVM)
+Also single-command; the flags are the ablations:
+```bash
+.\venv\Scripts\python Resources\code\laws.py --seed 7                  # textures + logistic regression -> results/laws/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --classifier svm # same with linear SVM (overwrites results/laws/)
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --no-texture     # ablation: color/brightness only -> results/laws_no_texture/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --drop L5E5      # ablation: drop one Laws pair -> results/laws_no_L5E5/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --window 9       # ablation: energy window 9  -> results/laws_win9/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --window 25      # ablation: energy window 25 -> results/laws_win25/
+```
+
+Every run (any approach, any ablation) writes `results/<run>/metrics.json` with accuracy, macro-F1, per-class precision/recall/F1, a confusion matrix and train/predict timings, and appends a row to the `results/summary.txt` comparison table.
 
 ## Results
 Results live in `results/` (project root, gitignored):
-- `images/` — images with the predicted class and confidence;
-- `inference_results.json` — structured output for integration with external systems;
-- `metrics/` — `metrics.json`, `metrics.txt`, `confusion_matrix.png`.
+- `<run>/metrics.json` — accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, train/predict timings;
+- `<run>/metrics.txt` — the same as a readable table;
+- `<run>/confusion_matrix.png` — rendered confusion matrix;
+- `<run>/predictions.json` — per-image predictions (neural approach);
+- `<run>/images/` — test photos with the predicted class and confidence (if rendering is on);
+- `summary.txt` — comparison table of all runs.
 
 ```json
 {

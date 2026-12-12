@@ -17,11 +17,12 @@ Prototype of a local machine vision system that classifies white blood cells (an
 ## Архитектура проекта
 
 *   **`prepare_data.py`** — разбивает датасет 70/15/15 на `train`/`val`/`test` (стратифицированно по классам). Копирует фото из `raw_img` под UUID-именами и фиксирует сплит и seed в `Resources/split.json`. Балансировка классов при обучении не выполняется.
-*   **`dataset.py`** — загрузка данных и аугментации через Albumentations.
+*   **`dataset.py`** — загрузка данных и аугментации через Albumentations. Единственный источник списка `CLASSES`.
 *   **`model.py`** — загружает предобученные веса (transfer learning) и адаптирует классификатор под 8 классов.
-*   **`train.py`** — обучает 30 эпох и перезаписывает веса, если эпоха оказалась лучшей.
-*   **`inference.py`** — предсказывает классы для тестовых фото, отрисовывает их и записывает `inference_results.json`.
-*   **`evaluate.py`** — считает по `inference_results.json` accuracy, macro-F1, precision/recall/F1 по каждому классу и матрицу ошибок в `results/metrics/`.
+*   **Нейросетевой подход:** **`train.py`** — обучает MobileNetV3-Small 30 эпох и перезаписывает веса, если эпоха оказалась лучшей. **`inference.py`** — предсказывает классы для тестовых фото и пишет метрики прогона (accuracy, macro-F1, precision/recall/F1 по классам, матрицу ошибок, тайминги) через общую функцию ниже.
+*   **Классический подход:** **`classic.py`** — порог Оцу для поиска ядра клетки, очистка маски, простые числа (площадь ядра, цвет, число частей) и дерево решений. Извлечение признаков, обучение и оценка на тесте — за один запуск.
+*   **Подход Лавса:** **`laws.py`** — текстурные энергии Лавса (пары L5/E5/S5/R5) плюс цвет, затем логистическая регрессия или линейный SVM. Тоже одна команда.
+*   **`metrics.py`** — общая функция оценки: каждый прогон пишет `results/<прогон>/metrics.json`, `metrics.txt`, `confusion_matrix.png` и обновляет сводную таблицу `results/summary.txt`.
 
 ## Развёртывание и работа с данными
 
@@ -73,23 +74,47 @@ Resources/raw_img/platelet/    (2348)
 ```
 Копирует фото из `raw_img` в `Resources/img/` (train/val/test); оригиналы остаются на месте. Один и тот же seed даёт одинаковый сплит — он сохраняется в `Resources/split.json`.
 
-### 2. Обучение
+### 2. Нейросетевой подход
 ```bash
-.\venv\Scripts\python Resources\code\train.py --seed 7
-```
-Веса лучшей эпохи сохраняются в `Resources/models/mobilenetv3_blood_cells.pth`.
+# обучение (оба варианта — это и есть абляция по аугментациям):
+.\venv\Scripts\python Resources\code\train.py --seed 7                 # с аугментациями -> Resources/models/mobilenetv3_blood_cells.pth
+.\venv\Scripts\python Resources\code\train.py --seed 7 --no-aug        # без аугментаций -> ..._noaug.pth
 
-### 3. Инференс и метрики
-```bash
-.\venv\Scripts\python Resources\code\inference.py   # JSON + размеченные изображения
-.\venv\Scripts\python Resources\code\evaluate.py    # метрики и матрица ошибок
+# инференс + метрики + тайминги (одна команда на каждый обученный вариант):
+.\venv\Scripts\python Resources\code\inference.py --no-render          # -> results/nn/
+.\venv\Scripts\python Resources\code\inference.py --tag nn_no_aug --no-render --model Resources\models\mobilenetv3_blood_cells_noaug.pth
+                                                                       # -> results/nn_no_aug/
 ```
+Без `--no-render` тестовые фото сохраняются с предсказанным классом и confidence в `results/<прогон>/images/`. Без `--model` берутся веса по умолчанию.
+
+### 3. Классический подход (Оцу + дерево решений)
+Извлечение признаков, обучение и оценка на тесте — одна команда:
+```bash
+.\venv\Scripts\python Resources\code\classic.py --seed 7               # -> results/classic/
+.\venv\Scripts\python Resources\code\classic.py --seed 7 --no-cleaning # абляция: без очистки маски -> results/classic_no_cleaning/
+```
+
+### 4. Подход Лавса (+ логрег / SVM)
+Тоже одна команда; флаги — это абляции:
+```bash
+.\venv\Scripts\python Resources\code\laws.py --seed 7                  # текстуры + логрегрессия -> results/laws/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --classifier svm # то же с линейным SVM (перезапишет results/laws/)
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --no-texture     # абляция: только цвет и яркость -> results/laws_no_texture/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --drop L5E5      # абляция: минус одна пара Лавса -> results/laws_no_L5E5/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --window 9       # абляция: окно энергии 9  -> results/laws_win9/
+.\venv\Scripts\python Resources\code\laws.py --seed 7 --window 25      # окно 25 -> results/laws_win25/
+```
+
+Каждый прогон (любой подход, любая абляция) пишет `results/<прогон>/metrics.json` с accuracy, macro-F1, precision/recall/F1 по классам, матрицей ошибок и таймингами обучения/предсказания, а также добавляет строку в сводную таблицу `results/summary.txt`.
 
 ## Результаты работы
 Сохраняются в `results/` (в корне проекта, вне git):
-- `images/` — изображения с предсказанным классом и confidence;
-- `inference_results.json` — структурированный результат для интеграции с внешними системами;
-- `metrics/` — `metrics.json`, `metrics.txt`, `confusion_matrix.png`.
+- `<прогон>/metrics.json` — accuracy, macro-F1, precision/recall/F1 по классам, матрица ошибок, тайминги обучения/предсказания;
+- `<прогон>/metrics.txt` — то же в виде читаемой таблицы;
+- `<прогон>/confusion_matrix.png` — отрисованная матрица ошибок;
+- `<прогон>/predictions.json` — предсказания по каждому фото (нейросетевой подход);
+- `<прогон>/images/` — тестовые фото с предсказанным классом и confidence (если включена отрисовка);
+- `summary.txt` — сводная таблица всех прогонов.
 
 ```json
 {
