@@ -69,20 +69,20 @@ Resources/raw_img/platelet/    (2348)
 
 ### 1. Подготовка данных
 ```bash
-python Resources/code/prepare_data.py --seed 7
+.\venv\Scripts\python Resources\code\prepare_data.py --seed 7
 ```
 Копирует фото из `raw_img` в `Resources/img/` (train/val/test); оригиналы остаются на месте. Один и тот же seed даёт одинаковый сплит — он сохраняется в `Resources/split.json`.
 
 ### 2. Обучение
 ```bash
-python Resources/code/train.py --seed 7
+.\venv\Scripts\python Resources\code\train.py --seed 7
 ```
 Веса лучшей эпохи сохраняются в `Resources/models/mobilenetv3_blood_cells.pth`.
 
 ### 3. Инференс и метрики
 ```bash
-python Resources/code/inference.py   # JSON + размеченные изображения
-python Resources/code/evaluate.py    # метрики и матрица ошибок
+.\venv\Scripts\python Resources\code\inference.py   # JSON + размеченные изображения
+.\venv\Scripts\python Resources\code\evaluate.py    # метрики и матрица ошибок
 ```
 
 ## Результаты работы

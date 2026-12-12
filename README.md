@@ -69,20 +69,20 @@ Resources/raw_img/platelet/    (2348)
 
 ### 1. Dataset preparation
 ```bash
-python Resources/code/prepare_data.py --seed 7
+.\venv\Scripts\python Resources\code\prepare_data.py --seed 7
 ```
 Copies photos from `raw_img` to `Resources/img/` (train/val/test); originals stay in place. The same seed gives the same split, saved to `Resources/split.json`.
 
 ### 2. Training
 ```bash
-python Resources/code/train.py --seed 7
+.\venv\Scripts\python Resources\code\train.py --seed 7
 ```
 The weights of the best epoch are saved to `Resources/models/mobilenetv3_blood_cells.pth`.
 
 ### 3. Inference and metrics
 ```bash
-python Resources/code/inference.py   # JSON + rendered images
-python Resources/code/evaluate.py    # metrics and confusion matrix
+.\venv\Scripts\python Resources\code\inference.py   # JSON + rendered images
+.\venv\Scripts\python Resources\code\evaluate.py    # metrics and confusion matrix
 ```
 
 ## Results
