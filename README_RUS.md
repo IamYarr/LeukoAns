@@ -1,6 +1,6 @@
 # LeukoAns — распознавание клеток крови (Computer Vision)
 
-Prototype of a local machine vision system that classifies white blood cells (and platelets) from microscope photos. It returns the predicted class and confidence.
+Прототип локальной системы машинного зрения, которая классифицирует лейкоциты (и тромбоциты) по фотографиям. Система возвращает предсказанный класс и степень достоверности.
 
 По умолчанию используется MobileNetV3-Small, при необходимости можно подключить другую модель. Английская версия: `README.md`.
 
