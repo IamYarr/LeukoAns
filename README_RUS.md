@@ -50,7 +50,7 @@ venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 
 ### 0. Архив датасета и весов
 Всё для быстрого старта (датасет + обученные веса) упаковано в `Resources/trial-data/dataset_and_weights.zip`. Распакуйте архив в `Resources/`; внутри:
-- `raw_img/<класс>/` — исходные фото;
+- `raw_img/<класс>/` — по 40 демо-фото на класс (320 всего);
 - `models/mobilenetv3_blood_cells.pth` — обученные веса.
 
 [Датасет PBC](https://data.mendeley.com/datasets/snkd93bnjr/1) (Acevedo и соавт., 2020, лицензия CC BY 4.0): 17 092 микроскопических изображения нормальных клеток периферической крови, полученных на анализаторе CellaVision DM96 в Hospital Clinic de Barcelona, размечены врачами-патологами. Статья по датасету: [Acevedo et al., Comput. Methods Programs Biomed. 2020](https://doi.org/10.1016/j.cmpb.2019.105020).

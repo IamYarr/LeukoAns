@@ -50,7 +50,7 @@ venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 
 ### 0. Dataset and weights archive
 Everything needed for a quick start (dataset + trained weights) is packed in `Resources/trial-data/dataset_and_weights.zip`. Unpack it into `Resources/`; it contains:
-- `raw_img/<class>/` — source photos;
+- `raw_img/<class>/` — 40 sample photos per class (320 total);
 - `models/mobilenetv3_blood_cells.pth` — trained weights.
 
 [PBC dataset](https://data.mendeley.com/datasets/snkd93bnjr/1) (Acevedo et al., 2020, CC BY 4.0): 17,092 microscopic images of normal peripheral blood cells, acquired with CellaVision DM96 at Hospital Clinic de Barcelona, annotated by expert clinical pathologists. Related paper: [Acevedo et al., Comput. Methods Programs Biomed. 2020](https://doi.org/10.1016/j.cmpb.2019.105020).
