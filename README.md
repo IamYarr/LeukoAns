@@ -49,9 +49,12 @@ venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 > **Note.** If you have a different GPU (different CUDA capability) or no NVIDIA GPU at all, do not reuse the authors' CUDA build blindly: either install the torch build matching your hardware (see the [PyTorch install matrix](https://pytorch.org/get-started/locally/)), or train your own weights from scratch with any build and use the resulting `mobilenetv3_blood_cells.pth` — the model itself is hardware-independent. Check your setup with `python -c "import torch; print(torch.cuda.is_available())"`.
 
 ### 0. Dataset and weights archive
-Everything needed for a quick start (dataset + trained weights) is packed in `Resources/trial-data/dataset_and_weights.zip`. Unpack it into `Resources/`; it contains:
-- `raw_img/<class>/` — 40 sample photos per class (320 total);
-- `models/mobilenetv3_blood_cells.pth` — trained weights.
+Everything needed for a quick start (dataset sample + trained weights) is packed in `Resources/trial-data/dataset_and_weights.zip`. Unpack it into `Resources/`; it contains:
+- `raw_img/<class>/` — 40 sample test-split photos per class (320 total) for a quick demo run;
+- `models/mobilenetv3_blood_cells.pth` (+ `_noaug.pth`) — trained neural-network weights;
+- `models/classic_tree.joblib`, `models/laws_logreg.joblib` — trained classic/Laws models (all ablation variants included: `classic_no_cleaning_tree`, `laws_svm`, `laws_no_texture`, `laws_no_L5E5`, `laws_win9`, `laws_win25`); feature parameters are in the neighbouring `.meta.json` files.
+
+All models were trained by the authors on the **full train split**; the notebook and scripts only load these artifacts and run inference on the test split. The demo photos come from the test split, so the metrics computed on them are honest (no train-test leakage).
 
 [PBC dataset](https://data.mendeley.com/datasets/snkd93bnjr/1) (Acevedo et al., 2020, CC BY 4.0): 17,092 microscopic images of normal peripheral blood cells, acquired with CellaVision DM96 at Hospital Clinic de Barcelona, annotated by expert clinical pathologists. Related paper: [Acevedo et al., Comput. Methods Programs Biomed. 2020](https://doi.org/10.1016/j.cmpb.2019.105020).
 

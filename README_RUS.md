@@ -49,9 +49,12 @@ venv\Scripts\pip install torch==2.14.1 torchvision==0.29.1
 > **Примечание.** Если у вас другая видеокарта (другая CUDA-совместимость) или нет NVIDIA вообще — не берите вслепую CUDA-сборку авторов: либо поставьте сборку torch под своё железо (см. [матрицу установки PyTorch](https://pytorch.org/get-started/locally/)), либо обучите свои веса с нуля на любой сборке и используйте полученный `mobilenetv3_blood_cells.pth` — сама модель от железа не зависит. Проверка: `python -c "import torch; print(torch.cuda.is_available())"`.
 
 ### 0. Архив датасета и весов
-Всё для быстрого старта (датасет + обученные веса) упаковано в `Resources/trial-data/dataset_and_weights.zip`. Распакуйте архив в `Resources/`; внутри:
-- `raw_img/<класс>/` — по 40 демо-фото на класс (320 всего);
-- `models/mobilenetv3_blood_cells.pth` — обученные веса.
+Всё для быстрого старта (демо-датасет + обученные веса) упаковано в `Resources/trial-data/dataset_and_weights.zip`. Распакуйте архив в `Resources/`; внутри:
+- `raw_img/<класс>/` — по 40 демо-фото из test-сплита на класс (320 всего) для быстрого прогона;
+- `models/mobilenetv3_blood_cells.pth` (+ `_noaug.pth`) — обученные веса нейросети;
+- `models/classic_tree.joblib`, `models/laws_logreg.joblib` — обученные модели классики и Лавса (все абляционные варианты: `classic_no_cleaning_tree`, `laws_svm`, `laws_no_texture`, `laws_no_L5E5`, `laws_win9`, `laws_win25`); параметры признаков — в соседних `.meta.json`.
+
+Все модели обучены авторами на **полном train-сплите**; ноутбук и скрипты только загружают эти артефакты и гоняют инференс на test-сплите. Демо-фото взяты из test-сплита, поэтому метрики на них честные (без утечки train-test).
 
 [Датасет PBC](https://data.mendeley.com/datasets/snkd93bnjr/1) (Acevedo и соавт., 2020, лицензия CC BY 4.0): 17 092 микроскопических изображения нормальных клеток периферической крови, полученных на анализаторе CellaVision DM96 в Hospital Clinic de Barcelona, размечены врачами-патологами. Статья по датасету: [Acevedo et al., Comput. Methods Programs Biomed. 2020](https://doi.org/10.1016/j.cmpb.2019.105020).
 
