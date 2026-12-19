@@ -9,3 +9,4 @@ pillow==12.3.0
 # Версия критична: joblib-артефакты из trial-data (classic_tree.joblib, laws_*.joblib)
 # запиклены этой версией и не грузятся на других минорных версиях sklearn.
 scikit-learn==1.10.0
+matplotlib==3.11.2
